@@ -7,10 +7,14 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
+interface FireStoreRepository {
+    suspend fun fetchTitleText(): String?
+}
+
 class RepoFireStore(
     private val client: HttpClient,
     private val json: Json = Json { ignoreUnknownKeys = true }
-) {
+) : FireStoreRepository {
 
     companion object {
         private const val DOCUMENTS_URL =
@@ -35,7 +39,7 @@ class RepoFireStore(
         val documents: List<FirestoreDocument>
     )
 
-    suspend fun fetchTitleText(): String? {
+    override suspend fun fetchTitleText(): String? {
         val rawResponse = client.get(DOCUMENTS_URL).bodyAsText()
         val document = runCatching {
             json.decodeFromString<FirestoreDocumentsResponse>(rawResponse).documents.firstOrNull()
