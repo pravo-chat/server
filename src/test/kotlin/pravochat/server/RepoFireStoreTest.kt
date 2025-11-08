@@ -34,7 +34,7 @@ class RepoFireStoreTest {
 
         val repo = RepoFireStore(client)
 
-        val result = repo.fetchTitleText()
+        val result = repo.getTitleText()
 
         assertEquals("Право чат", result)
     }
@@ -51,7 +51,7 @@ class RepoFireStoreTest {
 
         val repo = RepoFireStore(client)
 
-        val result = repo.fetchTitleText()
+        val result = repo.getTitleText()
 
         assertNull(result)
     }

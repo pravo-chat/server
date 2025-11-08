@@ -19,7 +19,7 @@ class ApplicationTest {
     fun `returns text when Firestore yields value`() = testApplication {
         application {
             module(object : FireStoreRepository {
-                override suspend fun fetchTitleText(): String? = "Привет"
+                override suspend fun getTitleText(): String? = "Привет"
             })
         }
 
@@ -34,7 +34,7 @@ class ApplicationTest {
     fun `returns BadGateway when Firestore missing text`() = testApplication {
         application {
             module(object : FireStoreRepository {
-                override suspend fun fetchTitleText(): String? = null
+                override suspend fun getTitleText(): String? = null
             })
         }
 

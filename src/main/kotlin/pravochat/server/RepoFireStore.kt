@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 interface FireStoreRepository {
-    suspend fun fetchTitleText(): String?
+    suspend fun getTitleText(): String?
 }
 
 class RepoFireStore(
@@ -39,7 +39,7 @@ class RepoFireStore(
         val documents: List<FirestoreDocument>
     )
 
-    override suspend fun fetchTitleText(): String? {
+    override suspend fun getTitleText(): String? {
         val rawResponse = client.get(DOCUMENTS_URL).bodyAsText()
         val document = runCatching {
             json.decodeFromString<FirestoreDocumentsResponse>(rawResponse).documents.firstOrNull()
