@@ -9,31 +9,34 @@ import kotlinx.serialization.json.Json
 
 class RepoFireStore(
     private val client: HttpClient,
-    private val json: Json = Json { ignoreUnknownKeys = true },
-    private val documentsUrl: String =
-        "https://firestore.googleapis.com/v1/projects/pravochat-397b6/databases/(default)/documents/Title"
+    private val json: Json = Json { ignoreUnknownKeys = true }
 ) {
 
+    companion object {
+        private const val DOCUMENTS_URL =
+            "https://firestore.googleapis.com/v1/projects/pravochat-397b6/databases/(default)/documents/Title"
+    }
+
     @Serializable
-    private data class FirestoreStringField(val stringValue: String? = null)
+    private data class FirestoreStringField(val stringValue: String)
 
     @Serializable
     private data class FirestoreTitleFields(
-        @SerialName("Text") val text: FirestoreStringField? = null
+        @SerialName("Text") val text: FirestoreStringField
     )
 
     @Serializable
     private data class FirestoreDocument(
-        val fields: FirestoreTitleFields? = null
+        val fields: FirestoreTitleFields
     )
 
     @Serializable
     private data class FirestoreDocumentsResponse(
-        val documents: List<FirestoreDocument> = emptyList()
+        val documents: List<FirestoreDocument>
     )
 
     suspend fun fetchTitleText(): String? {
-        val rawResponse = client.get(documentsUrl).bodyAsText()
+        val rawResponse = client.get(DOCUMENTS_URL).bodyAsText()
         val document = runCatching {
             json.decodeFromString<FirestoreDocumentsResponse>(rawResponse).documents.firstOrNull()
         }.getOrNull()
