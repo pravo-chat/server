@@ -48,12 +48,6 @@ fun Application.module() {
         get("/hello") {
             call.respondText("Hello from Pravochat!", ContentType.Text.Plain)
         }
-        get("/firestore/title") {
-            val response = httpClient
-                .get("https://firestore.googleapis.com/v1/projects/pravochat-397b6/databases/(default)/documents/Title")
-                .bodyAsText()
-            call.respondText(response, ContentType.Application.Json)
-        }
         get("/firestore/title/text") {
             val rawResponse = httpClient
                 .get("https://firestore.googleapis.com/v1/projects/pravochat-397b6/databases/(default)/documents/Title")
