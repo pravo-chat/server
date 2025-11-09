@@ -50,7 +50,7 @@ class OpenAiServiceTest {
     @Test
     fun `returns failure when openai answer empty`() = runTest {
         coEvery { modelRepository.getValue() } returns "gpt-4o-mini"
-        coEvery { promptRepository.getValue() } returns null
+        coEvery { promptRepository.getValue() } returns "Ты помощник"
         coEvery { openAi.chatCompletion(any()) } returns completionWithContent("")
 
         val result = service().chat("Вопрос")
@@ -58,6 +58,18 @@ class OpenAiServiceTest {
         assertTrue(result.isFailure)
         assertIs<IllegalStateException>(result.exceptionOrNull())
         coVerify { openAi.chatCompletion(any()) }
+    }
+
+    @Test
+    fun `returns failure when prompt missing`() = runTest {
+        coEvery { modelRepository.getValue() } returns "gpt-4o-mini"
+        coEvery { promptRepository.getValue() } returns null
+
+        val result = service().chat("Вопрос")
+
+        assertTrue(result.isFailure)
+        assertIs<Exception>(result.exceptionOrNull())
+        coVerify(exactly = 0) { openAi.chatCompletion(any()) }
     }
 
     private fun completionWithContent(content: String?): com.aallam.openai.api.chat.ChatCompletion {
