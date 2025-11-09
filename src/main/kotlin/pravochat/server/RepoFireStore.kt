@@ -5,10 +5,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.runningFold
+import kotlinx.coroutines.flow.stateIn
 import kotlin.coroutines.CoroutineContext
 
 interface FireStoreRepository {
@@ -30,19 +31,16 @@ class RepoFireStore(
     }
 
     private val scope = CoroutineScope(coroutineContext + SupervisorJob())
-    private val titleState: MutableStateFlow<TitleState> = MutableStateFlow(TitleState.Pending)
-
-    init {
-        scope.launch {
-            titleSource.titles().collect { result ->
-                result
-                    .onSuccess { data ->
-                        titleState.value = TitleState.Ready(data)
-                    }
-                // onFailure -> keep previous title
-            }
+    private val initialState: TitleState = TitleState.Pending
+    private val titleState = titleSource
+        .titles()
+        .runningFold(initialState) { previous: TitleState, result: Result<String?> ->
+            result.fold(
+                onSuccess = { TitleState.Ready(it) },
+                onFailure = { previous }
+            )
         }
-    }
+        .stateIn(scope, SharingStarted.Eagerly, initialState)
 
     override suspend fun getTitleText(): String? {
         return titleState
