@@ -10,12 +10,10 @@ import io.ktor.server.application.call
 import io.ktor.server.application.install
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
-import io.ktor.server.request.receive
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
-import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import kotlin.text.Charsets
 import kotlinx.serialization.json.Json
@@ -74,31 +72,30 @@ fun Application.module(
             )
         }
 
-        post("/openai/chat") {
-            val request = call.receive<ChatRequest>()
+        get("/openai/chat") {
+            val prompt = call.request.queryParameters["prompt"]
 
-            openAi.chat(request.prompt)
+            if (prompt.isNullOrBlank()) {
+                call.respond(
+                    status = HttpStatusCode.BadRequest,
+                    message = """{"error":"Query parameter 'prompt' is required"}"""
+                )
+                return@get
+            }
+
+            openAi.chat(prompt)
                 .onSuccess { reply ->
-                    call.respond(ChatResponse(reply))
+                    call.respondText(reply, ContentType.Text.Plain)
                 }
                 .onFailure { error ->
                     call.respond(
                         status = HttpStatusCode.ServiceUnavailable,
-                        message = ChatErrorResponse(error.message ?: "OpenAI request failed")
+                        message = """{"error":"${error.message ?: "OpenAI request failed"}"}"""
                     )
                 }
         }
     }
 }
-
-@Serializable
-data class ChatRequest(val prompt: String)
-
-@Serializable
-data class ChatResponse(val reply: String)
-
-@Serializable
-data class ChatErrorResponse(val error: String)
 
 private fun defaultOpenAiFactory(
     modelRepository: ModelRepository,

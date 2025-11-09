@@ -1,8 +1,6 @@
 package pravochat.server
 
 import io.ktor.client.request.get
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -83,15 +81,10 @@ class ApplicationTest {
             )
         }
 
-        val response = client.post("/openai/chat") {
-            contentType(ContentType.Application.Json)
-            setBody("""{"prompt":"Hi"}""")
-        }
+        val response = client.get("/openai/chat?prompt=Hi")
 
         assertEquals(HttpStatusCode.OK, response.status)
-        val body = response.bodyAsText()
-        val json = Json.parseToJsonElement(body)
-        assertEquals("Echo: Hi", json.jsonObject["reply"]?.toString()?.trim('"'))
+        assertEquals("Echo: Hi", response.bodyAsText())
     }
 
     private object FakeOpenAiService : OpenAiService {
