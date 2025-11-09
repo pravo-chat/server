@@ -21,7 +21,7 @@ class OpenAiServiceImpl(
     override suspend fun chat(text: String): Result<String> {
         val model = modelRepository.getValue()
             ?.takeIf { it.isNotBlank() }
-            ?: throw IllegalStateException("OpenAI model is not configured")
+            ?: return Result.failure(IllegalStateException("OpenAI model is not configured"))
         val modelId = ModelId(model)
 
         val systemPrompt = promptRepository.getValue()?.takeIf { it.isNotBlank() }
@@ -51,11 +51,11 @@ class OpenAiServiceImpl(
                 ?.content
                 ?.takeIf { it.isNotBlank() }
 
-            if (answer == null) {
-                Result.failure(IllegalStateException("OpenAI returned an empty response"))
-            } else {
-                Result.success(answer)
-            }
+        return if (answer == null) {
+            Result.failure(IllegalStateException("OpenAI returned an empty response"))
+        } else {
+            Result.success(answer)
+        }
         } catch (t: Throwable) {
             Result.failure(t)
         }
