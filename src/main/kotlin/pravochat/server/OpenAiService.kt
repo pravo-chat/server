@@ -51,11 +51,11 @@ class OpenAiServiceImpl(
                 ?.content
                 ?.takeIf { it.isNotBlank() }
 
-        return if (answer == null) {
-            Result.failure(IllegalStateException("OpenAI returned an empty response"))
-        } else {
-            Result.success(answer)
-        }
+            if (answer == null) {
+                Result.failure(IllegalStateException("OpenAI returned an empty response"))
+            } else {
+                Result.success(answer)
+            }
         } catch (t: Throwable) {
             Result.failure(t)
         }
@@ -63,8 +63,6 @@ class OpenAiServiceImpl(
 }
 
 object OpenAiServiceFactory {
-
-    private const val DEFAULT_MODEL = "gpt-4o-mini"
 
     fun fromEnvironment(
         modelRepository: ModelRepository,
@@ -81,7 +79,7 @@ object OpenAiServiceFactory {
 }
 
 object UnavailableOpenAiService : OpenAiService {
-    override suspend fun chat(prompt: String): Result<String> =
+    override suspend fun chat(text: String): Result<String> =
         Result.failure(IllegalStateException("OpenAI API key is not configured"))
 }
 
