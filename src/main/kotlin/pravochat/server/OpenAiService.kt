@@ -28,31 +28,31 @@ class OpenAiServiceImpl(
 
         val request = chatCompletionRequest {
             this.model = modelId
-            val baseMessages = mutableListOf(
-                userMessage {
-                    content = text
+            messages = buildList {
+                systemPrompt?.let { prompt ->
+                    add(
+                        systemMessage {
+                            content = prompt
+                        }
+                    )
                 }
-            )
-            if (systemPrompt != null) {
-                baseMessages.add(
-                    0,
-                    systemMessage {
-                        content = systemPrompt
+                add(
+                    userMessage {
+                        content = text
                     }
                 )
             }
-            messages = baseMessages
         }
 
         return runCatching {
             val completion = openAI.chatCompletion(request)
-            val message = completion.choices.firstOrNull()?.message
-            message
+            completion.choices
+                .firstOrNull()
+                ?.message
                 ?.content
                 ?.takeIf { it.isNotBlank() }
-                ?.let { Result.success(it) }
-                ?: Result.failure(IllegalStateException("OpenAI returned an empty response"))
-        }.getOrElse { Result.failure(it) }
+                ?: throw IllegalStateException("OpenAI returned an empty response")
+        }
     }
 }
 
