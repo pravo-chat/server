@@ -1,0 +1,11 @@
+{
+  "tasks": [
+    {
+      "name": "run-gradle-check",
+      "command": "./gradlew check",
+      "description": "Run the full Gradle check whenever prompted.",
+      "runOnSave": true
+    }
+  ]
+}
+
