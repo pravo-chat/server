@@ -44,6 +44,25 @@ application {
     mainClass.set("pravochat.server.ApplicationKt")
 }
 
+tasks.named<JavaExec>("run") {
+    val credentialsFile = rootProject.file("pravochat-key.json")
+
+    doFirst {
+        if (!credentialsFile.exists()) {
+            logger.warn(
+                "Firestore credentials file pravochat-key.json not found in project root. " +
+                    "Set GOOGLE_APPLICATION_CREDENTIALS manually before running."
+            )
+        }
+    }
+
+    if (credentialsFile.exists()) {
+        environment("GOOGLE_APPLICATION_CREDENTIALS", credentialsFile.absolutePath)
+    }
+    environment.putIfAbsent("FIRESTORE_PROJECT_ID", "pravochat-477707")
+    environment.putIfAbsent("FIRESTORE_DATABASE_ID", "(default)")
+}
+
 tasks.withType<ShadowJar> {
     archiveBaseName.set("pravochat-server")
     archiveClassifier.set("all")
