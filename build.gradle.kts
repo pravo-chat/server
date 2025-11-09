@@ -47,12 +47,19 @@ application {
 
 tasks.named<JavaExec>("run") {
     val credentialsFile = rootProject.file("pravochat-key.json")
+    val openAiEnvFile = rootProject.file(".env.openai")
 
     doFirst {
         if (!credentialsFile.exists()) {
             logger.warn(
                 "Firestore credentials file pravochat-key.json not found in project root. " +
                     "Set GOOGLE_APPLICATION_CREDENTIALS manually before running."
+            )
+        }
+        if (!openAiEnvFile.exists()) {
+            logger.warn(
+                "OpenAI environment file .env.openai not found in project root. " +
+                    "Set OPENAI_API_KEY manually or create the file."
             )
         }
     }
@@ -62,6 +69,28 @@ tasks.named<JavaExec>("run") {
     }
     environment.putIfAbsent("FIRESTORE_PROJECT_ID", "pravochat-477707")
     environment.putIfAbsent("FIRESTORE_DATABASE_ID", "(default)")
+
+    if (openAiEnvFile.exists()) {
+        openAiEnvFile
+            .readLines()
+            .asSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("#") }
+            .mapNotNull { line ->
+                val parts = line.split("=", limit = 2)
+                if (parts.size == 2) {
+                    parts[0].trim() to parts[1].trim()
+                } else {
+                    logger.warn(".env.openai has an invalid line: $line")
+                    null
+                }
+            }
+            .forEach { (key, value) ->
+                if (environment[key] == null) {
+                    environment(key, value)
+                }
+            }
+    }
 }
 
 tasks.withType<ShadowJar> {
