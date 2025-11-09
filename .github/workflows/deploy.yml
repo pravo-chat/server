@@ -1,0 +1,60 @@
+name: Deploy
+
+on:
+  push:
+    branches: [ master ]
+  workflow_dispatch: {}
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Build
+        run: ./gradlew clean build
+
+      - name: Prepare artifacts
+        run: |
+          mkdir deploy
+          cp build/libs/pravochat-server-*.jar deploy/pravochat-server.jar
+          if [ ! -z "${{ secrets.FIRESTORE_KEY_JSON }}" ]; then
+            echo "${{ secrets.FIRESTORE_KEY_JSON }}" | base64 -d > deploy/pravochat-key.json
+          fi
+
+      - name: Upload artifacts to server
+        uses: appleboy/scp-action@v0.1.4
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          ssh_option: "-o StrictHostKeyChecking=accept-new"
+          source: "deploy/pravochat-server.jar,deploy/pravochat-key.json"
+          target: "/opt/pravochat/temp"
+          overwrite: true
+
+      - name: Move files and restart service
+        uses: appleboy/ssh-action@v0.1.10
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            sudo mkdir -p /opt/pravochat/temp
+            if [ -f /opt/pravochat/temp/pravochat-key.json ]; then
+              sudo mv /opt/pravochat/temp/pravochat-key.json /opt/pravochat/config/pravochat-key.json
+              sudo chmod 600 /opt/pravochat/config/pravochat-key.json
+              sudo chown pravochat:pravochat /opt/pravochat/config/pravochat-key.json
+            fi
+            sudo mv /opt/pravochat/temp/pravochat-server.jar /opt/pravochat/app/pravochat-server.jar
+            sudo chown pravochat:pravochat /opt/pravochat/app/pravochat-server.jar
+            sudo systemctl restart pravochat.service
+
