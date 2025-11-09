@@ -1,72 +1,66 @@
 package pravochat.server
 
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.mock.MockEngine
-import io.ktor.client.engine.mock.respond
-import io.ktor.http.ContentType
-import io.ktor.http.HttpHeaders
-import io.ktor.http.HttpStatusCode
-import io.ktor.http.headersOf
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class RepoFireStoreTest {
 
     @Test
-    fun `fetchTitleText returns string when document present`() = runTest {
-        val client = mockHttpClient(
-            """
-            {
-              "documents": [
-                {
-                  "fields": {
-                    "Text": {
-                      "stringValue": "Право чат"
-                    }
-                  }
-                }
-              ]
-            }
-            """.trimIndent()
-        )
+    fun `getTitleText returns string when snapshot present`() = runTest {
+        val source = FakeTitleSource()
+        val repo = RepoFireStore(source, coroutineContext)
 
-        val repo = RepoFireStore(client)
+        source.emit(Result.success("Право чат"))
+        advanceUntilIdle()
 
-        val result = repo.getTitleText()
-
-        assertEquals("Право чат", result)
+        assertEquals("Право чат", repo.getTitleText())
+        repo.close()
     }
 
     @Test
-    fun `fetchTitleText returns null when documents empty`() = runTest {
-        val client = mockHttpClient(
-            """
-            {
-              "documents": []
-            }
-            """.trimIndent()
-        )
+    fun `getTitleText returns null when snapshot empty`() = runTest {
+        val source = FakeTitleSource()
+        val repo = RepoFireStore(source, coroutineContext)
 
-        val repo = RepoFireStore(client)
+        source.emit(Result.success(null))
+        advanceUntilIdle()
 
-        val result = repo.getTitleText()
-
-        assertNull(result)
+        assertNull(repo.getTitleText())
+        repo.close()
     }
 
-    private fun mockHttpClient(responseBody: String): HttpClient =
-        HttpClient(MockEngine) {
-            engine {
-                addHandler {
-                    respond(
-                        content = responseBody,
-                        status = HttpStatusCode.OK,
-                        headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
-                    )
-                }
-            }
+    @Test
+    fun `getTitleText updates cached value on subsequent snapshots`() = runTest {
+        val source = FakeTitleSource()
+        val repo = RepoFireStore(source, coroutineContext)
+
+        source.emit(Result.success("Старый заголовок"))
+        advanceUntilIdle()
+        assertEquals("Старый заголовок", repo.getTitleText())
+
+        source.emit(Result.success("Новый заголовок"))
+        advanceUntilIdle()
+        assertEquals("Новый заголовок", repo.getTitleText())
+
+        repo.close()
+    }
+
+    private class FakeTitleSource : TitleSource {
+        private val updates = MutableSharedFlow<Result<String?>>(replay = 1)
+
+        override fun titles(): Flow<Result<String?>> = updates
+
+        suspend fun emit(result: Result<String?>) {
+            updates.emit(result)
         }
+    }
 }
+
 

@@ -18,6 +18,9 @@ dependencies {
     implementation("io.ktor:ktor-client-core-jvm:3.0.1")
     implementation("io.ktor:ktor-client-cio-jvm:3.0.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
+    implementation(platform("com.google.cloud:libraries-bom:26.37.0"))
+    implementation("com.google.cloud:google-cloud-firestore")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")
 
     testImplementation(kotlin("test"))
     testImplementation("io.ktor:ktor-client-mock-jvm:3.0.1")
