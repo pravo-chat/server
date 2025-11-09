@@ -12,9 +12,9 @@ class FirestoreTitleSource(
     private val firestore: Firestore,
     private val collectionPath: String = "Title",
     private val fieldName: String = "text"
-) : TitleSource {
+) : ValueSource<String> {
 
-    override fun titles(): Flow<Result<String?>> = callbackFlow {
+    override fun values(): Flow<Result<String?>> = callbackFlow {
         val registration: ListenerRegistration =
             firestore.collection(collectionPath)
                 .addSnapshotListener { snapshots: QuerySnapshot?, error: FirestoreException? ->

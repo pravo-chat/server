@@ -20,7 +20,7 @@ class RepoFireStoreTest {
         source.emit(Result.success("Право чат"))
         advanceUntilIdle()
 
-        assertEquals("Право чат", repo.getTitleText())
+        assertEquals("Право чат", repo.getValue())
         repo.close()
     }
 
@@ -32,7 +32,7 @@ class RepoFireStoreTest {
         source.emit(Result.success(null))
         advanceUntilIdle()
 
-        assertNull(repo.getTitleText())
+        assertNull(repo.getValue())
         repo.close()
     }
 
@@ -43,11 +43,11 @@ class RepoFireStoreTest {
 
         source.emit(Result.success("Старый заголовок"))
         advanceUntilIdle()
-        assertEquals("Старый заголовок", repo.getTitleText())
+        assertEquals("Старый заголовок", repo.getValue())
 
         source.emit(Result.success("Новый заголовок"))
         advanceUntilIdle()
-        assertEquals("Новый заголовок", repo.getTitleText())
+        assertEquals("Новый заголовок", repo.getValue())
 
         repo.close()
     }
@@ -55,7 +55,7 @@ class RepoFireStoreTest {
     private class FakeTitleSource : TitleSource {
         private val updates = MutableSharedFlow<Result<String?>>(replay = 1)
 
-        override fun titles(): Flow<Result<String?>> = updates
+        override fun values(): Flow<Result<String?>> = updates
 
         suspend fun emit(result: Result<String?>) {
             updates.emit(result)

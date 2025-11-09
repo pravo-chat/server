@@ -11,12 +11,19 @@ interface OpenAiService {
 
 class OpenAiServiceImpl(
     private val openAI: OpenAI,
-    private val model: ModelId
+    private val modelRepository: ModelRepository,
+    private val fallbackModel: ModelId
 ) : OpenAiService {
 
     override suspend fun chat(prompt: String): Result<String> = runCatching {
+        val modelId = modelRepository
+            .getValue()
+            ?.takeIf { it.isNotBlank() }
+            ?.let(::ModelId)
+            ?: fallbackModel
+
         val request = chatCompletionRequest {
-            this.model = this@OpenAiServiceImpl.model
+            this.model = modelId
             messages = listOf(
                 userMessage {
                     content = prompt
@@ -28,7 +35,6 @@ class OpenAiServiceImpl(
         val message = completion.choices.firstOrNull()?.message
         val answer = message
             ?.content
-            ?.toString()
             ?.takeIf { it.isNotBlank() }
 
         answer ?: throw IllegalStateException("OpenAI returned an empty response")
@@ -39,7 +45,7 @@ object OpenAiServiceFactory {
 
     private const val DEFAULT_MODEL = "gpt-4o-mini"
 
-    fun fromEnvironment(): OpenAiService {
+    fun fromEnvironment(modelRepository: ModelRepository): OpenAiService {
         val apiKey = System.getenv("OPENAI_API_KEY")
         if (apiKey.isNullOrBlank()) {
             return UnavailableOpenAiService
@@ -50,7 +56,7 @@ object OpenAiServiceFactory {
             ?: ModelId(DEFAULT_MODEL)
 
         val openAI = OpenAI(apiKey)
-        return OpenAiServiceImpl(openAI, modelId)
+        return OpenAiServiceImpl(openAI, modelRepository, modelId)
     }
 }
 

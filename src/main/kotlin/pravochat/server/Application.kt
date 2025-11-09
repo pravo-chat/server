@@ -21,13 +21,12 @@ import kotlin.text.Charsets
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.Serializable
 
-private val defaultRepo: FireStoreRepository by lazy {
-    val firestore = FirestoreOptions.getDefaultInstance().service
+private val firestore by lazy { FirestoreOptions.getDefaultInstance().service }
+private val defaultTitleRepository: FireStoreRepository by lazy {
     RepoFireStore(FirestoreTitleSource(firestore))
 }
-
-private val defaultOpenAiService: OpenAiService by lazy {
-    OpenAiServiceFactory.fromEnvironment()
+private val defaultModelRepository: ModelRepository by lazy {
+    RepoModel(FirestoreModelSource(firestore))
 }
 
 fun main() {
@@ -37,8 +36,9 @@ fun main() {
 }
 
 fun Application.module(
-    repo: FireStoreRepository = defaultRepo,
-    openAi: OpenAiService = defaultOpenAiService
+    repo: FireStoreRepository = defaultTitleRepository,
+    modelRepo: ModelRepository = defaultModelRepository,
+    openAiFactory: (ModelRepository) -> OpenAiService = ::defaultOpenAiFactory
 ) {
     install(ContentNegotiation) {
         json(Json {
@@ -46,9 +46,11 @@ fun Application.module(
         })
     }
 
+    val openAi = openAiFactory(modelRepo)
+
     routing {
         get("/firestore/title/text") {
-            val text = repo.getTitleText()
+            val text = repo.getValue()
 
             text?.let {
                 call.respondText(it, ContentType.Text.Plain)
@@ -84,3 +86,6 @@ data class ChatResponse(val reply: String)
 
 @Serializable
 data class ChatErrorResponse(val error: String)
+
+private fun defaultOpenAiFactory(modelRepository: ModelRepository): OpenAiService =
+    OpenAiServiceFactory.fromEnvironment(modelRepository)

@@ -22,9 +22,11 @@ class ApplicationTest {
         application {
             module(
                 repo = object : FireStoreRepository {
-                    override suspend fun getTitleText(): String? = "Привет"
+                    override suspend fun getValue(): String? = "Привет"
+                    override fun close() = Unit
                 },
-                openAi = FakeOpenAiService
+                modelRepo = FakeModelRepository("gpt-test"),
+                openAiFactory = { FakeOpenAiService }
             )
         }
 
@@ -40,9 +42,11 @@ class ApplicationTest {
         application {
             module(
                 repo = object : FireStoreRepository {
-                    override suspend fun getTitleText(): String? = null
+                    override suspend fun getValue(): String? = null
+                    override fun close() = Unit
                 },
-                openAi = FakeOpenAiService
+                modelRepo = FakeModelRepository("gpt-test"),
+                openAiFactory = { FakeOpenAiService }
             )
         }
 
@@ -60,11 +64,15 @@ class ApplicationTest {
         application {
             module(
                 repo = object : FireStoreRepository {
-                    override suspend fun getTitleText(): String? = "Привет"
+                    override suspend fun getValue(): String? = "Привет"
+                    override fun close() = Unit
                 },
-                openAi = object : OpenAiService {
-                    override suspend fun chat(prompt: String): Result<String> =
-                        Result.success("Echo: $prompt")
+                modelRepo = FakeModelRepository("gpt-test"),
+                openAiFactory = {
+                    object : OpenAiService {
+                        override suspend fun chat(prompt: String): Result<String> =
+                            Result.success("Echo: $prompt")
+                    }
                 }
             )
         }
@@ -83,6 +91,11 @@ class ApplicationTest {
     private object FakeOpenAiService : OpenAiService {
         override suspend fun chat(prompt: String): Result<String> =
             Result.failure(IllegalStateException("not used"))
+    }
+
+    private class FakeModelRepository(private val model: String?) : ModelRepository {
+        override suspend fun getValue(): String? = model
+        override fun close() = Unit
     }
 }
 
