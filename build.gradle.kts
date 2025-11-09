@@ -1,7 +1,11 @@
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+import org.gradle.jvm.tasks.Jar
+
 plugins {
     kotlin("jvm") version "2.2.20"
     kotlin("plugin.serialization") version "2.2.20"
     application
+    id("com.github.johnrengelman.shadow") version "8.1.1"
 }
 
 group = "gradle-tester"
@@ -35,6 +39,26 @@ tasks.test {
 application {
     mainClass.set("pravochat.server.ApplicationKt")
 }
+
+tasks.withType<ShadowJar> {
+    archiveBaseName.set("pravochat-server")
+    archiveClassifier.set("all")
+    mergeServiceFiles()
+    manifest {
+        attributes["Main-Class"] = "pravochat.server.ApplicationKt"
+    }
+}
+
+tasks.named<Jar>("jar") {
+    manifest {
+        attributes["Main-Class"] = "pravochat.server.ApplicationKt"
+    }
+}
+
+tasks.named("build") {
+    dependsOn("shadowJar")
+}
+
 kotlin {
     jvmToolchain(21)
 }
