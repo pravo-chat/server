@@ -10,8 +10,8 @@ import kotlinx.coroutines.flow.callbackFlow
 
 class FirestoreModelSource(
     private val firestore: Firestore,
-    private val collectionPath: String = "OpenAiModel",
-    private val fieldName: String = "Value"
+    private val collectionPath: String = "Model",
+    private val fieldName: String = "model"
 ) : ValueSource<String> {
 
     override fun values(): Flow<Result<String?>> = callbackFlow {
