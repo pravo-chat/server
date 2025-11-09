@@ -24,12 +24,12 @@ class OpenAiServiceImpl(
             ?: return Result.failure(IllegalStateException("OpenAI model is not configured"))
         val modelId = ModelId(model)
 
-        val systemPrompt = promptRepository.getValue()?.takeIf { it.isNotBlank() }
+        val systemPrompt = promptRepository.getValue()?.takeIf { it.isNotBlank() } ?: return Result.failure(Exception("Prompt not found."))
 
         val request = chatCompletionRequest {
             this.model = modelId
             messages = buildList {
-                systemPrompt?.let { prompt ->
+                systemPrompt.let { prompt ->
                     add(
                         systemMessage {
                             content = prompt
