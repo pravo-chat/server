@@ -9,7 +9,7 @@ import pravochat.server.repositories.ModelRepository
 import pravochat.server.repositories.PromptRepository
 
 interface OpenAiService {
-    suspend fun chat(prompt: String): Result<String>
+    suspend fun chat(text: String): Result<String>
 }
 
 class OpenAiServiceImpl(
@@ -19,7 +19,7 @@ class OpenAiServiceImpl(
     private val fallbackModel: ModelId
 ) : OpenAiService {
 
-    override suspend fun chat(prompt: String): Result<String> = runCatching {
+    override suspend fun chat(text: String): Result<String> = runCatching {
         val modelId = modelRepository
             .getValue()
             ?.takeIf { it.isNotBlank() }
@@ -32,7 +32,7 @@ class OpenAiServiceImpl(
             this.model = modelId
             val baseMessages = mutableListOf(
                 userMessage {
-                    content = prompt
+                    content = text
                 }
             )
             if (systemPrompt != null) {

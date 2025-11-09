@@ -6,7 +6,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.withCharset
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
-import io.ktor.server.application.call
 import io.ktor.server.application.install
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
@@ -17,7 +16,6 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
 import kotlin.text.Charsets
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.Serializable
 import pravochat.server.repositories.FireStoreRepository
 import pravochat.server.repositories.ModelRepository
 import pravochat.server.repositories.PromptRepository
@@ -73,9 +71,9 @@ fun Application.module(
         }
 
         get("/openai/chat") {
-            val prompt = call.request.queryParameters["text"]
+            val text = call.request.queryParameters["text"]
 
-            if (prompt.isNullOrBlank()) {
+            if (text.isNullOrBlank()) {
                 call.respond(
                     status = HttpStatusCode.BadRequest,
                     message = """{"error":"Query parameter 'text' is required"}"""
@@ -83,7 +81,7 @@ fun Application.module(
                 return@get
             }
 
-            openAi.chat(prompt)
+            openAi.chat(text)
                 .onSuccess { reply ->
                     call.respondText(reply, ContentType.Text.Plain)
                 }
