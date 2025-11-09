@@ -1,4 +1,4 @@
-package pravochat.server
+package pravochat.server.stores
 
 import com.google.cloud.firestore.Firestore
 import com.google.cloud.firestore.FirestoreException
@@ -8,26 +8,26 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 
-class FirestoreTitleSource(
+class FirestorePromptSource(
     private val firestore: Firestore,
-    private val collectionPath: String = "Title",
-    private val fieldName: String = "text"
-) : TitleSource {
+    private val collectionPath: String = "Prompt",
+    private val fieldName: String = "prompt"
+) : ValueSource<String> {
 
-    override fun titles(): Flow<Result<String?>> = callbackFlow {
+    override fun values(): Flow<Result<String?>> = callbackFlow {
         val registration: ListenerRegistration =
             firestore.collection(collectionPath)
                 .addSnapshotListener { snapshots: QuerySnapshot?, error: FirestoreException? ->
-                    val text = snapshots
-                        ?.documents
-                        ?.firstOrNull()
-                        ?.getString(fieldName)
-                    val result: Result<String?> =
-                        if (error != null) {
-                            Result.failure(error)
-                        } else {
-                            Result.success(text)
+                    val result: Result<String?> = when {
+                        error != null -> Result.failure(error)
+                        else -> {
+                            val prompt = snapshots
+                                ?.documents
+                                ?.firstOrNull()
+                                ?.getString(fieldName)
+                            Result.success(prompt)
                         }
+                    }
                     trySend(result)
                 }
         awaitClose { registration.remove() }

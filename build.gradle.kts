@@ -21,15 +21,20 @@ dependencies {
     implementation("ch.qos.logback:logback-classic:1.5.12")
     implementation("io.ktor:ktor-client-core-jvm:3.0.1")
     implementation("io.ktor:ktor-client-cio-jvm:3.0.1")
+    implementation("io.ktor:ktor-client-okhttp-jvm:3.0.1")
+    implementation("io.ktor:ktor-server-content-negotiation-jvm:3.0.1")
+    implementation("io.ktor:ktor-serialization-kotlinx-json-jvm:3.0.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation(platform("com.google.cloud:libraries-bom:26.37.0"))
     implementation("com.google.cloud:google-cloud-firestore")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")
+    implementation("com.aallam.openai:openai-client:4.0.0")
 
     testImplementation(kotlin("test"))
     testImplementation("io.ktor:ktor-client-mock-jvm:3.0.1")
     testImplementation("io.ktor:ktor-server-test-host-jvm:3.0.1")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+    testImplementation("io.mockk:mockk:1.13.13")
 }
 
 tasks.test {
@@ -38,6 +43,25 @@ tasks.test {
 
 application {
     mainClass.set("pravochat.server.ApplicationKt")
+}
+
+tasks.named<JavaExec>("run") {
+    val credentialsFile = rootProject.file("pravochat-key.json")
+
+    doFirst {
+        if (!credentialsFile.exists()) {
+            logger.warn(
+                "Firestore credentials file pravochat-key.json not found in project root. " +
+                    "Set GOOGLE_APPLICATION_CREDENTIALS manually before running."
+            )
+        }
+    }
+
+    if (credentialsFile.exists()) {
+        environment("GOOGLE_APPLICATION_CREDENTIALS", credentialsFile.absolutePath)
+    }
+    environment.putIfAbsent("FIRESTORE_PROJECT_ID", "pravochat-477707")
+    environment.putIfAbsent("FIRESTORE_DATABASE_ID", "(default)")
 }
 
 tasks.withType<ShadowJar> {

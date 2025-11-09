@@ -12,15 +12,24 @@ import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.text.Charsets
+import pravochat.server.repositories.FireStoreRepository
+import pravochat.server.repositories.ModelRepository
+import pravochat.server.repositories.PromptRepository
 
 class ApplicationTest {
 
     @Test
     fun `returns text when Firestore yields value`() = testApplication {
         application {
-            module(object : FireStoreRepository {
-                override suspend fun getTitleText(): String? = "Привет"
-            })
+            module(
+                repo = object : FireStoreRepository {
+                    override suspend fun getValue(): String? = "Привет"
+                    override fun close() = Unit
+                },
+                modelRepo = FakeModelRepository("gpt-test"),
+                promptRepo = FakePromptRepository(null),
+                openAiFactory = { _, _ -> FakeOpenAiService }
+            )
         }
 
         val response = client.get("/firestore/title/text")
@@ -33,9 +42,15 @@ class ApplicationTest {
     @Test
     fun `returns BadGateway when Firestore missing text`() = testApplication {
         application {
-            module(object : FireStoreRepository {
-                override suspend fun getTitleText(): String? = null
-            })
+            module(
+                repo = object : FireStoreRepository {
+                    override suspend fun getValue(): String? = null
+                    override fun close() = Unit
+                },
+                modelRepo = FakeModelRepository("gpt-test"),
+                promptRepo = FakePromptRepository(null),
+                openAiFactory = { _, _ -> FakeOpenAiService }
+            )
         }
 
         val response = client.get("/firestore/title/text")
@@ -45,6 +60,46 @@ class ApplicationTest {
         val json = Json.parseToJsonElement(body)
         assertEquals("Поле Text не найдено в ответе Firestore", json.jsonObject["error"]?.toString()?.trim('"'))
         assertEquals(ContentType.Application.Json.withCharset(Charsets.UTF_8), response.contentType())
+    }
+
+    @Test
+    fun `openai chat returns reply`() = testApplication {
+        application {
+            module(
+                repo = object : FireStoreRepository {
+                    override suspend fun getValue(): String? = "Привет"
+                    override fun close() = Unit
+                },
+                modelRepo = FakeModelRepository("gpt-test"),
+                promptRepo = FakePromptRepository("You are an assistant"),
+                openAiFactory = { _, _ ->
+                    object : OpenAiService {
+                        override suspend fun chat(prompt: String): Result<String> =
+                            Result.success("Echo: $prompt")
+                    }
+                }
+            )
+        }
+
+        val response = client.get("/openai/chat?text=Hi")
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertEquals("Echo: Hi", response.bodyAsText())
+    }
+
+    private object FakeOpenAiService : OpenAiService {
+        override suspend fun chat(prompt: String): Result<String> =
+            Result.failure(IllegalStateException("not used"))
+    }
+
+    private class FakeModelRepository(private val model: String?) : ModelRepository {
+        override suspend fun getValue(): String? = model
+        override fun close() = Unit
+    }
+
+    private class FakePromptRepository(private val prompt: String?) : PromptRepository {
+        override suspend fun getValue(): String? = prompt
+        override fun close() = Unit
     }
 }
 
