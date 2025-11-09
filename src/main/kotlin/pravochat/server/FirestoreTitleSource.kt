@@ -18,16 +18,16 @@ class FirestoreTitleSource(
         val registration: ListenerRegistration =
             firestore.collection(collectionPath)
                 .addSnapshotListener { snapshots: QuerySnapshot?, error: FirestoreException? ->
-                    val result: Result<String?> = when {
-                        error != null -> Result.failure(error)
-                        else -> {
-                            val text = snapshots
-                                ?.documents
-                                ?.firstOrNull()
-                                ?.getString(fieldName)
+                    val text = snapshots
+                        ?.documents
+                        ?.firstOrNull()
+                        ?.getString(fieldName)
+                    val result: Result<String?> =
+                        if (error != null) {
+                            Result.failure(error)
+                        } else {
                             Result.success(text)
                         }
-                    }
                     trySend(result)
                 }
         awaitClose { registration.remove() }
