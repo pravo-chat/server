@@ -10,8 +10,8 @@ import kotlinx.coroutines.flow.callbackFlow
 
 class FirestorePromptSource(
     private val firestore: Firestore,
-    private val collectionPath: String = "OpenAiPrompt",
-    private val fieldName: String = "Value"
+    private val collectionPath: String = "Prompt",
+    private val fieldName: String = "prompt"
 ) : ValueSource<String> {
 
     override fun values(): Flow<Result<String?>> = callbackFlow {
