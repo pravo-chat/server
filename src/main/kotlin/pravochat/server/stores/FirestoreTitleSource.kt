@@ -1,4 +1,4 @@
-package pravochat.server
+package pravochat.server.stores
 
 import com.google.cloud.firestore.Firestore
 import com.google.cloud.firestore.FirestoreException

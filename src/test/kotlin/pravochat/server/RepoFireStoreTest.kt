@@ -8,6 +8,8 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import pravochat.server.repositories.RepoFireStore
+import pravochat.server.stores.TitleSource
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RepoFireStoreTest {

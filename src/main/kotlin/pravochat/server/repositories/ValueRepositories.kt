@@ -1,4 +1,4 @@
-package pravochat.server
+package pravochat.server.repositories
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -12,13 +12,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.stateIn
 import kotlin.coroutines.CoroutineContext
+import pravochat.server.stores.TitleSource
+import pravochat.server.stores.ValueSource
 
 interface ValueRepository<V> : AutoCloseable {
     suspend fun getValue(): V?
-}
-
-fun interface ValueSource<V> {
-    fun values(): Flow<Result<V?>>
 }
 
 open class FlowValueRepository<V>(
@@ -54,11 +52,10 @@ open class FlowValueRepository<V>(
         scope.cancel()
     }
 }
-
 typealias FireStoreRepository = ValueRepository<String>
-typealias TitleSource = ValueSource<String>
 
 class RepoFireStore(
     titleSource: TitleSource,
     coroutineContext: CoroutineContext = Dispatchers.IO
 ) : FlowValueRepository<String>(titleSource, coroutineContext)
+

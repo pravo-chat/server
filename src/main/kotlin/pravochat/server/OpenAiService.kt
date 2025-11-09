@@ -5,6 +5,8 @@ import com.aallam.openai.api.chat.systemMessage
 import com.aallam.openai.api.chat.userMessage
 import com.aallam.openai.api.model.ModelId
 import com.aallam.openai.client.OpenAI
+import pravochat.server.repositories.ModelRepository
+import pravochat.server.repositories.PromptRepository
 
 interface OpenAiService {
     suspend fun chat(prompt: String): Result<String>

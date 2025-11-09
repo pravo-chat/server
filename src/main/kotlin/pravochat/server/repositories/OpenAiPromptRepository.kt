@@ -1,10 +1,10 @@
-package pravochat.server
+package pravochat.server.repositories
 
 import kotlinx.coroutines.Dispatchers
 import kotlin.coroutines.CoroutineContext
+import pravochat.server.stores.PromptSource
 
 typealias PromptRepository = ValueRepository<String>
-typealias PromptSource = ValueSource<String>
 
 class RepoPrompt(
     promptSource: PromptSource,

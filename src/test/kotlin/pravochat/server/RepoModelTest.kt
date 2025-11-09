@@ -8,6 +8,8 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import pravochat.server.repositories.RepoModel
+import pravochat.server.stores.ModelSource
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RepoModelTest {

@@ -20,6 +20,15 @@ import io.ktor.server.routing.routing
 import kotlin.text.Charsets
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.Serializable
+import pravochat.server.repositories.FireStoreRepository
+import pravochat.server.repositories.ModelRepository
+import pravochat.server.repositories.PromptRepository
+import pravochat.server.repositories.RepoFireStore
+import pravochat.server.repositories.RepoModel
+import pravochat.server.repositories.RepoPrompt
+import pravochat.server.stores.FirestoreModelSource
+import pravochat.server.stores.FirestorePromptSource
+import pravochat.server.stores.FirestoreTitleSource
 
 private val firestore by lazy { FirestoreOptions.getDefaultInstance().service }
 private val defaultTitleRepository: FireStoreRepository by lazy {

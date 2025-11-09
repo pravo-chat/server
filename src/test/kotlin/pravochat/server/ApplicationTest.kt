@@ -14,6 +14,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.text.Charsets
+import pravochat.server.repositories.FireStoreRepository
+import pravochat.server.repositories.ModelRepository
+import pravochat.server.repositories.PromptRepository
 
 class ApplicationTest {
 
