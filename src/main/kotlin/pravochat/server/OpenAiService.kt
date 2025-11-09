@@ -15,16 +15,14 @@ interface OpenAiService {
 class OpenAiServiceImpl(
     private val openAI: OpenAI,
     private val modelRepository: ModelRepository,
-    private val promptRepository: PromptRepository,
-    private val fallbackModel: ModelId
+    private val promptRepository: PromptRepository
 ) : OpenAiService {
 
     override suspend fun chat(text: String): Result<String> = runCatching {
-        val modelId = modelRepository
-            .getValue()
+        val model = modelRepository.getValue()
             ?.takeIf { it.isNotBlank() }
-            ?.let(::ModelId)
-            ?: fallbackModel
+            ?: throw IllegalStateException("OpenAI model is not configured")
+        val modelId = ModelId(model)
 
         val systemPrompt = promptRepository.getValue()?.takeIf { it.isNotBlank() }
 
@@ -68,13 +66,9 @@ object OpenAiServiceFactory {
         if (apiKey.isNullOrBlank()) {
             return UnavailableOpenAiService
         }
-        val modelId = System.getenv("OPENAI_MODEL")
-            ?.takeIf { it.isNotBlank() }
-            ?.let(::ModelId)
-            ?: ModelId(DEFAULT_MODEL)
 
         val openAI = OpenAI(apiKey)
-        return OpenAiServiceImpl(openAI, modelRepository, promptRepository, modelId)
+        return OpenAiServiceImpl(openAI, modelRepository, promptRepository)
     }
 }
 
