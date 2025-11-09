@@ -73,12 +73,12 @@ fun Application.module(
         }
 
         get("/openai/chat") {
-            val prompt = call.request.queryParameters["prompt"]
+            val prompt = call.request.queryParameters["text"]
 
             if (prompt.isNullOrBlank()) {
                 call.respond(
                     status = HttpStatusCode.BadRequest,
-                    message = """{"error":"Query parameter 'prompt' is required"}"""
+                    message = """{"error":"Query parameter 'text' is required"}"""
                 )
                 return@get
             }

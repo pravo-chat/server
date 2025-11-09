@@ -81,7 +81,7 @@ class ApplicationTest {
             )
         }
 
-        val response = client.get("/openai/chat?prompt=Hi")
+        val response = client.get("/openai/chat?text=Hi")
 
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals("Echo: Hi", response.bodyAsText())
