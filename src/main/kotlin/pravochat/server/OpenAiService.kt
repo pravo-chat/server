@@ -18,7 +18,7 @@ class OpenAiServiceImpl(
     private val promptRepository: PromptRepository
 ) : OpenAiService {
 
-    override suspend fun chat(text: String): Result<String> = runCatching {
+    override suspend fun chat(text: String): Result<String> {
         val model = modelRepository.getValue()
             ?.takeIf { it.isNotBlank() }
             ?: throw IllegalStateException("OpenAI model is not configured")
@@ -44,13 +44,21 @@ class OpenAiServiceImpl(
             messages = baseMessages
         }
 
-        val completion = openAI.chatCompletion(request)
-        val message = completion.choices.firstOrNull()?.message
-        val answer = message
-            ?.content
-            ?.takeIf { it.isNotBlank() }
+        return try {
+            val completion = openAI.chatCompletion(request)
+            val message = completion.choices.firstOrNull()?.message
+            val answer = message
+                ?.content
+                ?.takeIf { it.isNotBlank() }
 
-        answer ?: throw IllegalStateException("OpenAI returned an empty response")
+            if (answer == null) {
+                Result.failure(IllegalStateException("OpenAI returned an empty response"))
+            } else {
+                Result.success(answer)
+            }
+        } catch (t: Throwable) {
+            Result.failure(t)
+        }
     }
 }
 
