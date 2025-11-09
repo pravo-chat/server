@@ -39,6 +39,7 @@ jobs:
           source: "deploy/pravochat-server.jar,deploy/pravochat-key.json"
           target: "/opt/pravochat/temp"
           overwrite: true
+          strip_components: 1
 
       - name: Move files and restart service
         uses: appleboy/ssh-action@v0.1.10
@@ -48,10 +49,16 @@ jobs:
           password: ${{ secrets.SSH_PASSWORD }}
           script: |
             sudo mkdir -p /opt/pravochat/temp
+            if [ -f /opt/pravochat/temp/deploy/pravochat-key.json ]; then
+              sudo mv /opt/pravochat/temp/deploy/pravochat-key.json /opt/pravochat/temp/pravochat-key.json
+            fi
             if [ -f /opt/pravochat/temp/pravochat-key.json ]; then
               sudo mv /opt/pravochat/temp/pravochat-key.json /opt/pravochat/config/pravochat-key.json
               sudo chmod 600 /opt/pravochat/config/pravochat-key.json
               sudo chown pravochat:pravochat /opt/pravochat/config/pravochat-key.json
+            fi
+            if [ -f /opt/pravochat/temp/deploy/pravochat-server.jar ]; then
+              sudo mv /opt/pravochat/temp/deploy/pravochat-server.jar /opt/pravochat/temp/pravochat-server.jar
             fi
             sudo mv /opt/pravochat/temp/pravochat-server.jar /opt/pravochat/app/pravochat-server.jar
             sudo chown pravochat:pravochat /opt/pravochat/app/pravochat-server.jar
