@@ -35,9 +35,10 @@ class RepoFireStore(
     init {
         scope.launch {
             titleSource.titles().collect { result ->
-                result.onSuccess { data ->
-                    titleState.value = TitleState.Ready(data)
-                }
+                result
+                    .onSuccess { data ->
+                        titleState.value = TitleState.Ready(data)
+                    }
                 // onFailure -> keep previous title
             }
         }
