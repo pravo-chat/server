@@ -35,8 +35,7 @@ jobs:
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          ssh_option: "-o StrictHostKeyChecking=accept-new"
+          password: ${{ secrets.SSH_PASSWORD }}
           source: "deploy/pravochat-server.jar,deploy/pravochat-key.json"
           target: "/opt/pravochat/temp"
           overwrite: true
@@ -46,7 +45,7 @@ jobs:
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          password: ${{ secrets.SSH_PASSWORD }}
           script: |
             sudo mkdir -p /opt/pravochat/temp
             if [ -f /opt/pravochat/temp/pravochat-key.json ]; then
