@@ -26,22 +26,17 @@ fun main() {
 
 fun Application.module(repo: FireStoreRepository = defaultRepo) {
     routing {
-        get("/hello") {
-            call.respondText("Hello from Pravochat!", ContentType.Text.Plain)
-        }
         get("/firestore/title/text") {
             val text = repo.getTitleText()
 
-            if (text != null) {
+            text?.let {
                 call.respondText(text, ContentType.Text.Plain)
-            } else {
-                call.respondText(
+            } ?: call.respondText(
                     status = HttpStatusCode.BadGateway,
                     text = """{"error":"Поле Text не найдено в ответе Firestore"}""",
                     contentType = ContentType.Application.Json.withCharset(Charsets.UTF_8)
                 )
             }
-        }
     }
 }
 
