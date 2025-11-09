@@ -44,21 +44,15 @@ class OpenAiServiceImpl(
             messages = baseMessages
         }
 
-        return try {
+        return runCatching {
             val completion = openAI.chatCompletion(request)
             val message = completion.choices.firstOrNull()?.message
-            val answer = message
+            message
                 ?.content
                 ?.takeIf { it.isNotBlank() }
-
-            if (answer == null) {
-                Result.failure(IllegalStateException("OpenAI returned an empty response"))
-            } else {
-                Result.success(answer)
-            }
-        } catch (t: Throwable) {
-            Result.failure(t)
-        }
+                ?.let { Result.success(it) }
+                ?: Result.failure(IllegalStateException("OpenAI returned an empty response"))
+        }.getOrElse { Result.failure(it) }
     }
 }
 
