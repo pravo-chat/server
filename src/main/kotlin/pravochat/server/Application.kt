@@ -28,6 +28,9 @@ private val defaultTitleRepository: FireStoreRepository by lazy {
 private val defaultModelRepository: ModelRepository by lazy {
     RepoModel(FirestoreModelSource(firestore))
 }
+private val defaultPromptRepository: PromptRepository by lazy {
+    RepoPrompt(FirestorePromptSource(firestore))
+}
 
 fun main() {
     embeddedServer(Netty, port = 8080) {
@@ -38,7 +41,8 @@ fun main() {
 fun Application.module(
     repo: FireStoreRepository = defaultTitleRepository,
     modelRepo: ModelRepository = defaultModelRepository,
-    openAiFactory: (ModelRepository) -> OpenAiService = ::defaultOpenAiFactory
+    promptRepo: PromptRepository = defaultPromptRepository,
+    openAiFactory: (ModelRepository, PromptRepository) -> OpenAiService = ::defaultOpenAiFactory
 ) {
     install(ContentNegotiation) {
         json(Json {
@@ -46,7 +50,7 @@ fun Application.module(
         })
     }
 
-    val openAi = openAiFactory(modelRepo)
+    val openAi = openAiFactory(modelRepo, promptRepo)
 
     routing {
         get("/firestore/title/text") {
@@ -87,5 +91,7 @@ data class ChatResponse(val reply: String)
 @Serializable
 data class ChatErrorResponse(val error: String)
 
-private fun defaultOpenAiFactory(modelRepository: ModelRepository): OpenAiService =
-    OpenAiServiceFactory.fromEnvironment(modelRepository)
+private fun defaultOpenAiFactory(
+    modelRepository: ModelRepository,
+    promptRepository: PromptRepository
+): OpenAiService = OpenAiServiceFactory.fromEnvironment(modelRepository, promptRepository)

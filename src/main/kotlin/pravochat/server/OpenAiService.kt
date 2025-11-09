@@ -1,6 +1,7 @@
 package pravochat.server
 
 import com.aallam.openai.api.chat.chatCompletionRequest
+import com.aallam.openai.api.chat.systemMessage
 import com.aallam.openai.api.chat.userMessage
 import com.aallam.openai.api.model.ModelId
 import com.aallam.openai.client.OpenAI
@@ -12,6 +13,7 @@ interface OpenAiService {
 class OpenAiServiceImpl(
     private val openAI: OpenAI,
     private val modelRepository: ModelRepository,
+    private val promptRepository: PromptRepository,
     private val fallbackModel: ModelId
 ) : OpenAiService {
 
@@ -22,13 +24,24 @@ class OpenAiServiceImpl(
             ?.let(::ModelId)
             ?: fallbackModel
 
+        val systemPrompt = promptRepository.getValue()?.takeIf { it.isNotBlank() }
+
         val request = chatCompletionRequest {
             this.model = modelId
-            messages = listOf(
+            val baseMessages = mutableListOf(
                 userMessage {
                     content = prompt
                 }
             )
+            if (systemPrompt != null) {
+                baseMessages.add(
+                    0,
+                    systemMessage {
+                        content = systemPrompt
+                    }
+                )
+            }
+            messages = baseMessages
         }
 
         val completion = openAI.chatCompletion(request)
@@ -45,7 +58,10 @@ object OpenAiServiceFactory {
 
     private const val DEFAULT_MODEL = "gpt-4o-mini"
 
-    fun fromEnvironment(modelRepository: ModelRepository): OpenAiService {
+    fun fromEnvironment(
+        modelRepository: ModelRepository,
+        promptRepository: PromptRepository
+    ): OpenAiService {
         val apiKey = System.getenv("OPENAI_API_KEY")
         if (apiKey.isNullOrBlank()) {
             return UnavailableOpenAiService
@@ -56,7 +72,7 @@ object OpenAiServiceFactory {
             ?: ModelId(DEFAULT_MODEL)
 
         val openAI = OpenAI(apiKey)
-        return OpenAiServiceImpl(openAI, modelRepository, modelId)
+        return OpenAiServiceImpl(openAI, modelRepository, promptRepository, modelId)
     }
 }
 

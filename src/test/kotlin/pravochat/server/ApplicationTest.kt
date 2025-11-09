@@ -26,7 +26,8 @@ class ApplicationTest {
                     override fun close() = Unit
                 },
                 modelRepo = FakeModelRepository("gpt-test"),
-                openAiFactory = { FakeOpenAiService }
+                promptRepo = FakePromptRepository(null),
+                openAiFactory = { _, _ -> FakeOpenAiService }
             )
         }
 
@@ -46,7 +47,8 @@ class ApplicationTest {
                     override fun close() = Unit
                 },
                 modelRepo = FakeModelRepository("gpt-test"),
-                openAiFactory = { FakeOpenAiService }
+                promptRepo = FakePromptRepository(null),
+                openAiFactory = { _, _ -> FakeOpenAiService }
             )
         }
 
@@ -68,7 +70,8 @@ class ApplicationTest {
                     override fun close() = Unit
                 },
                 modelRepo = FakeModelRepository("gpt-test"),
-                openAiFactory = {
+                promptRepo = FakePromptRepository("You are an assistant"),
+                openAiFactory = { _, _ ->
                     object : OpenAiService {
                         override suspend fun chat(prompt: String): Result<String> =
                             Result.success("Echo: $prompt")
@@ -95,6 +98,11 @@ class ApplicationTest {
 
     private class FakeModelRepository(private val model: String?) : ModelRepository {
         override suspend fun getValue(): String? = model
+        override fun close() = Unit
+    }
+
+    private class FakePromptRepository(private val prompt: String?) : PromptRepository {
+        override suspend fun getValue(): String? = prompt
         override fun close() = Unit
     }
 }
