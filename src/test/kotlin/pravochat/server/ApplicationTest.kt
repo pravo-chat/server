@@ -1,6 +1,8 @@
 package pravochat.server
 
 import io.ktor.client.request.get
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -18,9 +20,12 @@ class ApplicationTest {
     @Test
     fun `returns text when Firestore yields value`() = testApplication {
         application {
-            module(object : FireStoreRepository {
-                override suspend fun getTitleText(): String? = "Привет"
-            })
+            module(
+                repo = object : FireStoreRepository {
+                    override suspend fun getTitleText(): String? = "Привет"
+                },
+                openAi = FakeOpenAiService
+            )
         }
 
         val response = client.get("/firestore/title/text")
@@ -33,9 +38,12 @@ class ApplicationTest {
     @Test
     fun `returns BadGateway when Firestore missing text`() = testApplication {
         application {
-            module(object : FireStoreRepository {
-                override suspend fun getTitleText(): String? = null
-            })
+            module(
+                repo = object : FireStoreRepository {
+                    override suspend fun getTitleText(): String? = null
+                },
+                openAi = FakeOpenAiService
+            )
         }
 
         val response = client.get("/firestore/title/text")
@@ -45,6 +53,36 @@ class ApplicationTest {
         val json = Json.parseToJsonElement(body)
         assertEquals("Поле Text не найдено в ответе Firestore", json.jsonObject["error"]?.toString()?.trim('"'))
         assertEquals(ContentType.Application.Json.withCharset(Charsets.UTF_8), response.contentType())
+    }
+
+    @Test
+    fun `openai chat returns reply`() = testApplication {
+        application {
+            module(
+                repo = object : FireStoreRepository {
+                    override suspend fun getTitleText(): String? = "Привет"
+                },
+                openAi = object : OpenAiService {
+                    override suspend fun chat(prompt: String): Result<String> =
+                        Result.success("Echo: $prompt")
+                }
+            )
+        }
+
+        val response = client.post("/openai/chat") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"prompt":"Hi"}""")
+        }
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        val body = response.bodyAsText()
+        val json = Json.parseToJsonElement(body)
+        assertEquals("Echo: Hi", json.jsonObject["reply"]?.toString()?.trim('"'))
+    }
+
+    private object FakeOpenAiService : OpenAiService {
+        override suspend fun chat(prompt: String): Result<String> =
+            Result.failure(IllegalStateException("not used"))
     }
 }
 

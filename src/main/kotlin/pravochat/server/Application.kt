@@ -4,18 +4,30 @@ import com.google.cloud.firestore.FirestoreOptions
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.withCharset
-import kotlin.text.Charsets
+import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.call
+import io.ktor.server.application.install
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
+import io.ktor.server.request.receive
+import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
+import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
+import kotlin.text.Charsets
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.Serializable
 
 private val defaultRepo: FireStoreRepository by lazy {
     val firestore = FirestoreOptions.getDefaultInstance().service
     RepoFireStore(FirestoreTitleSource(firestore))
+}
+
+private val defaultOpenAiService: OpenAiService by lazy {
+    OpenAiServiceFactory.fromEnvironment()
 }
 
 fun main() {
@@ -24,19 +36,51 @@ fun main() {
     }.start(wait = true)
 }
 
-fun Application.module(repo: FireStoreRepository = defaultRepo) {
+fun Application.module(
+    repo: FireStoreRepository = defaultRepo,
+    openAi: OpenAiService = defaultOpenAiService
+) {
+    install(ContentNegotiation) {
+        json(Json {
+            ignoreUnknownKeys = true
+        })
+    }
+
     routing {
         get("/firestore/title/text") {
             val text = repo.getTitleText()
 
             text?.let {
-                call.respondText(text, ContentType.Text.Plain)
+                call.respondText(it, ContentType.Text.Plain)
             } ?: call.respondText(
-                    status = HttpStatusCode.BadGateway,
-                    text = """{"error":"Поле Text не найдено в ответе Firestore"}""",
-                    contentType = ContentType.Application.Json.withCharset(Charsets.UTF_8)
-                )
-            }
+                status = HttpStatusCode.BadGateway,
+                text = """{"error":"Поле Text не найдено в ответе Firestore"}""",
+                contentType = ContentType.Application.Json.withCharset(Charsets.UTF_8)
+            )
+        }
+
+        post("/openai/chat") {
+            val request = call.receive<ChatRequest>()
+
+            openAi.chat(request.prompt)
+                .onSuccess { reply ->
+                    call.respond(ChatResponse(reply))
+                }
+                .onFailure { error ->
+                    call.respond(
+                        status = HttpStatusCode.ServiceUnavailable,
+                        message = ChatErrorResponse(error.message ?: "OpenAI request failed")
+                    )
+                }
+        }
     }
 }
 
+@Serializable
+data class ChatRequest(val prompt: String)
+
+@Serializable
+data class ChatResponse(val reply: String)
+
+@Serializable
+data class ChatErrorResponse(val error: String)

@@ -1,0 +1,61 @@
+package pravochat.server
+
+import com.aallam.openai.api.chat.chatCompletionRequest
+import com.aallam.openai.api.chat.userMessage
+import com.aallam.openai.api.model.ModelId
+import com.aallam.openai.client.OpenAI
+
+interface OpenAiService {
+    suspend fun chat(prompt: String): Result<String>
+}
+
+class OpenAiServiceImpl(
+    private val openAI: OpenAI,
+    private val model: ModelId
+) : OpenAiService {
+
+    override suspend fun chat(prompt: String): Result<String> = runCatching {
+        val request = chatCompletionRequest {
+            this.model = this@OpenAiServiceImpl.model
+            messages = listOf(
+                userMessage {
+                    content = prompt
+                }
+            )
+        }
+
+        val completion = openAI.chatCompletion(request)
+        val message = completion.choices.firstOrNull()?.message
+        val answer = message
+            ?.content
+            ?.toString()
+            ?.takeIf { it.isNotBlank() }
+
+        answer ?: throw IllegalStateException("OpenAI returned an empty response")
+    }
+}
+
+object OpenAiServiceFactory {
+
+    private const val DEFAULT_MODEL = "gpt-4o-mini"
+
+    fun fromEnvironment(): OpenAiService {
+        val apiKey = System.getenv("OPENAI_API_KEY")
+        if (apiKey.isNullOrBlank()) {
+            return UnavailableOpenAiService
+        }
+        val modelId = System.getenv("OPENAI_MODEL")
+            ?.takeIf { it.isNotBlank() }
+            ?.let(::ModelId)
+            ?: ModelId(DEFAULT_MODEL)
+
+        val openAI = OpenAI(apiKey)
+        return OpenAiServiceImpl(openAI, modelId)
+    }
+}
+
+object UnavailableOpenAiService : OpenAiService {
+    override suspend fun chat(prompt: String): Result<String> =
+        Result.failure(IllegalStateException("OpenAI API key is not configured"))
+}
+
