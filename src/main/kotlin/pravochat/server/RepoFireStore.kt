@@ -5,11 +5,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.runningFold
+import kotlinx.coroutines.flow.stateIn
 import kotlin.coroutines.CoroutineContext
 
 interface ValueRepository<V> : AutoCloseable {
@@ -31,18 +32,16 @@ open class FlowValueRepository<V>(
     }
 
     private val scope = CoroutineScope(coroutineContext + SupervisorJob())
-    private val state = MutableStateFlow<ValueState<V>>(ValueState.Pending)
-
-    init {
-        scope.launch {
-            valueSource.values().collect { result ->
-                result.onSuccess { data ->
-                    state.value = ValueState.Ready(data)
-                }
-                // onFailure -> keep previous
-            }
+    private val initialState: ValueState<V> = ValueState.Pending
+    private val state: SharedFlow<ValueState<V>> = valueSource
+        .values()
+        .runningFold(initialState) { previous: ValueState<V>, result: Result<V?> ->
+            result.fold(
+                onSuccess = { ValueState.Ready(it) },
+                onFailure = { previous }
+            )
         }
-    }
+        .stateIn(scope, SharingStarted.Eagerly, initialState)
 
     override suspend fun getValue(): V? {
         return state
