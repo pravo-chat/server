@@ -26,9 +26,6 @@ jobs:
         run: |
           mkdir deploy
           cp build/libs/pravochat-server-*-all.jar deploy/pravochat-server.jar
-          if [ ! -z "${{ secrets.FIRESTORE_KEY_JSON }}" ]; then
-            echo "${{ secrets.FIRESTORE_KEY_JSON }}" | base64 -d > deploy/pravochat-key.json
-          fi
 
       - name: Upload artifacts to server
         uses: appleboy/scp-action@v0.1.4
@@ -36,7 +33,7 @@ jobs:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           password: ${{ secrets.SSH_PASSWORD }}
-          source: "deploy/pravochat-server.jar,deploy/pravochat-key.json"
+          source: "deploy/pravochat-server.jar"
           target: "/opt/pravochat/temp"
           overwrite: true
           strip_components: 1
@@ -49,18 +46,6 @@ jobs:
           password: ${{ secrets.SSH_PASSWORD }}
           script: |
             sudo mkdir -p /opt/pravochat/app /opt/pravochat/config /opt/pravochat/temp
-            sudo mkdir -p /opt/pravochat/temp
-            if [ -f /opt/pravochat/temp/deploy/pravochat-key.json ]; then
-              sudo mv /opt/pravochat/temp/deploy/pravochat-key.json /opt/pravochat/temp/pravochat-key.json
-            fi
-            if [ -f /opt/pravochat/temp/pravochat-key.json ]; then
-              sudo mv /opt/pravochat/temp/pravochat-key.json /opt/pravochat/config/pravochat-key.json
-              sudo chmod 600 /opt/pravochat/config/pravochat-key.json
-              sudo chown pravochat:pravochat /opt/pravochat/config/pravochat-key.json
-            fi
-            if [ -f /opt/pravochat/temp/deploy/pravochat-server.jar ]; then
-              sudo mv /opt/pravochat/temp/deploy/pravochat-server.jar /opt/pravochat/temp/pravochat-server.jar
-            fi
             sudo mv /opt/pravochat/temp/pravochat-server.jar /opt/pravochat/app/pravochat-server.jar
             sudo chown pravochat:pravochat /opt/pravochat/app/pravochat-server.jar
             sudo systemctl restart pravochat.service
