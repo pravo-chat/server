@@ -58,7 +58,7 @@ fun Application.module(
     val openAi = openAiFactory(modelRepo, promptRepo)
 
     routing {
-        get("/firestore/title/text") {
+        get("/text") {
             val text = repo.getValue()
 
             text?.let {
@@ -71,7 +71,16 @@ fun Application.module(
         }
 
         get("/openai/chat") {
+            val id = call.request.queryParameters["id"]
             val text = call.request.queryParameters["text"]
+
+            if (id.isNullOrBlank()) {
+                call.respond(
+                    status = HttpStatusCode.BadRequest,
+                    message = """{"error":"Query parameter 'id' is required"}"""
+                )
+                return@get
+            }
 
             if (text.isNullOrBlank()) {
                 call.respond(
@@ -81,7 +90,7 @@ fun Application.module(
                 return@get
             }
 
-            openAi.chat(text)
+            openAi.chat(id, text)
                 .onSuccess { reply ->
                     call.respondText(reply, ContentType.Text.Plain)
                 }

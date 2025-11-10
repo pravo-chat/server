@@ -9,7 +9,7 @@ import pravochat.server.repositories.ModelRepository
 import pravochat.server.repositories.PromptRepository
 
 interface OpenAiService {
-    suspend fun chat(text: String): Result<String>
+    suspend fun chat(id: String, text: String): Result<String>
 }
 
 class OpenAiServiceImpl(
@@ -18,7 +18,7 @@ class OpenAiServiceImpl(
     private val promptRepository: PromptRepository
 ) : OpenAiService {
 
-    override suspend fun chat(text: String): Result<String> {
+    override suspend fun chat(id: String, text: String): Result<String> {
         val model = modelRepository.getValue()
             ?.takeIf { it.isNotBlank() }
             ?: return Result.failure(IllegalStateException("OpenAI model is not configured"))
@@ -73,7 +73,7 @@ object OpenAiServiceFactory {
 }
 
 object UnavailableOpenAiService : OpenAiService {
-    override suspend fun chat(text: String): Result<String> =
+    override suspend fun chat(id: String, text: String): Result<String> =
         Result.failure(IllegalStateException("OpenAI API key is not configured"))
 }
 
