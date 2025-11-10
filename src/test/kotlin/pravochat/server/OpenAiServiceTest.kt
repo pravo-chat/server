@@ -7,26 +7,30 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
+import pravochat.server.messagesholder.IdMessagesHolder
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import pravochat.server.repositories.ModelRepository
-import pravochat.server.repositories.PromptRepository
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class OpenAiServiceTest {
 
     private val openAi: OpenAI = mockk()
     private val modelRepository: ModelRepository = mockk()
-    private val promptRepository: PromptRepository = mockk()
+    private val messagesHolder: IdMessagesHolder = mockk()
 
-    private fun service() = OpenAiServiceImpl(openAi, modelRepository, promptRepository)
+    private fun service() = OpenAiServiceImpl(openAi, modelRepository, messagesHolder)
 
     @Test
     fun `returns success when openai replies with text`() = runTest {
         coEvery { modelRepository.getValue() } returns "gpt-4o-mini"
-        coEvery { promptRepository.getValue() } returns "Ты помощник"
+        coEvery { messagesHolder.getMessagesFor(any(), any()) } returns listOf(
+            mockk { every { content } returns "Ты помощник" },
+            mockk { every { content } returns "Вопрос" }
+        )
+        coEvery { messagesHolder.addResponse(any(), any(), any()) } returns listOf()
         coEvery { openAi.chatCompletion(any()) } returns completionWithContent("Ответ")
 
         val result = service().chat("request-id", "Вопрос")
@@ -34,6 +38,7 @@ class OpenAiServiceTest {
         assertTrue(result.isSuccess)
         assertEquals("Ответ", result.getOrNull())
         coVerify { openAi.chatCompletion(any()) }
+        coVerify { messagesHolder.addResponse("request-id", "Вопрос", "Ответ") }
     }
 
     @Test
@@ -50,7 +55,10 @@ class OpenAiServiceTest {
     @Test
     fun `returns failure when openai answer empty`() = runTest {
         coEvery { modelRepository.getValue() } returns "gpt-4o-mini"
-        coEvery { promptRepository.getValue() } returns "Ты помощник"
+        coEvery { messagesHolder.getMessagesFor(any(), any()) } returns listOf(
+            mockk { every { content } returns "Ты помощник" },
+            mockk { every { content } returns "Вопрос" }
+        )
         coEvery { openAi.chatCompletion(any()) } returns completionWithContent("")
 
         val result = service().chat("request-id", "Вопрос")
@@ -60,17 +68,6 @@ class OpenAiServiceTest {
         coVerify { openAi.chatCompletion(any()) }
     }
 
-    @Test
-    fun `returns failure when prompt missing`() = runTest {
-        coEvery { modelRepository.getValue() } returns "gpt-4o-mini"
-        coEvery { promptRepository.getValue() } returns null
-
-        val result = service().chat("request-id", "Вопрос")
-
-        assertTrue(result.isFailure)
-        assertIs<Exception>(result.exceptionOrNull())
-        coVerify(exactly = 0) { openAi.chatCompletion(any()) }
-    }
 
     private fun completionWithContent(content: String?): com.aallam.openai.api.chat.ChatCompletion {
         val message = mockk<com.aallam.openai.api.chat.ChatMessage> {

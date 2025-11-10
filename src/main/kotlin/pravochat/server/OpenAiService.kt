@@ -1,10 +1,10 @@
 package pravochat.server
 
 import com.aallam.openai.api.chat.chatCompletionRequest
-import com.aallam.openai.api.chat.systemMessage
-import com.aallam.openai.api.chat.userMessage
 import com.aallam.openai.api.model.ModelId
 import com.aallam.openai.client.OpenAI
+import pravochat.server.messagesholder.IdMessagesHolder
+import pravochat.server.messagesholder.IdMessagesHolderImpl
 import pravochat.server.repositories.ModelRepository
 import pravochat.server.repositories.PromptRepository
 
@@ -15,7 +15,7 @@ interface OpenAiService {
 class OpenAiServiceImpl(
     private val openAI: OpenAI,
     private val modelRepository: ModelRepository,
-    private val promptRepository: PromptRepository
+    private val messagesHolder: IdMessagesHolder
 ) : OpenAiService {
 
     override suspend fun chat(id: String, text: String): Result<String> {
@@ -24,34 +24,27 @@ class OpenAiServiceImpl(
             ?: return Result.failure(IllegalStateException("OpenAI model is not configured"))
         val modelId = ModelId(model)
 
-        val systemPrompt = promptRepository.getValue()?.takeIf { it.isNotBlank() } ?: return Result.failure(Exception("Prompt not found."))
-
-        val request = chatCompletionRequest {
-            this.model = modelId
-            messages = buildList {
-                systemPrompt.let { prompt ->
-                    add(
-                        systemMessage {
-                            content = prompt
-                        }
-                    )
-                }
-                add(
-                    userMessage {
-                        content = text
-                    }
-                )
-            }
-        }
-
         return runCatching {
+            // Get conversation history for this id with the new user message
+            val messages = messagesHolder.getMessagesFor(id, text)
+            
+            val request = chatCompletionRequest {
+                this.model = modelId
+                this.messages = messages
+            }
+
             val completion = openAI.chatCompletion(request)
-            completion.choices
+            val response = completion.choices
                 .firstOrNull()
                 ?.message
                 ?.content
                 ?.takeIf { it.isNotBlank() }
                 ?: throw IllegalStateException("OpenAI returned an empty response")
+            
+            // Update conversation history with the user message and assistant response
+            messagesHolder.addResponse(id, text, response)
+            
+            response
         }
     }
 }
@@ -68,7 +61,8 @@ object OpenAiServiceFactory {
         }
 
         val openAI = OpenAI(apiKey)
-        return OpenAiServiceImpl(openAI, modelRepository, promptRepository)
+        val messagesHolder = IdMessagesHolderImpl(promptRepository)
+        return OpenAiServiceImpl(openAI, modelRepository, messagesHolder)
     }
 }
 
