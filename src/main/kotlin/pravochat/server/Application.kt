@@ -38,7 +38,7 @@ private val defaultPromptRepository: PromptRepository by lazy {
 }
 
 fun main() {
-    embeddedServer(Netty, port = 8080) {
+    embeddedServer(Netty, port = 8081) {
         module()
     }.start(wait = true)
 }

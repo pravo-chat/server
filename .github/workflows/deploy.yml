@@ -48,6 +48,7 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           password: ${{ secrets.SSH_PASSWORD }}
           script: |
+            sudo mkdir -p /opt/pravochat/app /opt/pravochat/config /opt/pravochat/temp
             sudo mkdir -p /opt/pravochat/temp
             if [ -f /opt/pravochat/temp/deploy/pravochat-key.json ]; then
               sudo mv /opt/pravochat/temp/deploy/pravochat-key.json /opt/pravochat/temp/pravochat-key.json
