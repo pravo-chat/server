@@ -74,8 +74,11 @@ class ApplicationTest {
                 promptRepo = FakePromptRepository("You are an assistant"),
                 openAiFactory = { _, _ ->
                     object : OpenAiService {
-                        override suspend fun chat(id: String, text: String): Result<String> =
-                            Result.success("Echo[$id]: $text")
+                        override suspend fun chat(id: String, text: String): Result<List<MessageResponse>> =
+                            Result.success(listOf(
+                                MessageResponse(isUser = true, text = text),
+                                MessageResponse(isUser = false, text = "Echo[$id]: $text")
+                            ))
                     }
                 }
             )
@@ -84,11 +87,16 @@ class ApplicationTest {
         val response = client.get("/openai/chat?id=abc123&text=Hi")
 
         assertEquals(HttpStatusCode.OK, response.status)
-        assertEquals("Echo[abc123]: Hi", response.bodyAsText())
+        val body = response.bodyAsText()
+        val json = Json.parseToJsonElement(body)
+        // Verify we got an array with messages
+        assert(json.toString().contains("\"isUser\":true"))
+        assert(json.toString().contains("\"isUser\":false"))
+        assert(json.toString().contains("Echo[abc123]: Hi"))
     }
 
     private object FakeOpenAiService : OpenAiService {
-        override suspend fun chat(id: String, text: String): Result<String> =
+        override suspend fun chat(id: String, text: String): Result<List<MessageResponse>> =
             Result.failure(IllegalStateException("not used"))
     }
 

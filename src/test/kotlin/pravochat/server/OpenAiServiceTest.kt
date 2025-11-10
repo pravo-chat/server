@@ -1,5 +1,6 @@
 package pravochat.server
 
+import com.aallam.openai.api.chat.ChatRole
 import com.aallam.openai.client.OpenAI
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -27,16 +28,30 @@ class OpenAiServiceTest {
     fun `returns success when openai replies with text`() = runTest {
         coEvery { modelRepository.getValue() } returns "gpt-4o-mini"
         coEvery { messagesHolder.getMessagesFor(any(), any()) } returns listOf(
-            mockk { every { content } returns "Ты помощник" },
-            mockk { every { content } returns "Вопрос" }
+            mockk { 
+                every { content } returns "Вопрос"
+                every { role } returns ChatRole.User
+            }
         )
-        coEvery { messagesHolder.addResponse(any(), any(), any()) } returns listOf()
+        coEvery { messagesHolder.addResponse(any(), any(), any()) } returns listOf(
+            mockk { 
+                every { content } returns "Вопрос"
+                every { role } returns ChatRole.User
+            },
+            mockk { 
+                every { content } returns "Ответ"
+                every { role } returns ChatRole.Assistant
+            }
+        )
         coEvery { openAi.chatCompletion(any()) } returns completionWithContent("Ответ")
 
         val result = service().chat("request-id", "Вопрос")
 
         assertTrue(result.isSuccess)
-        assertEquals("Ответ", result.getOrNull())
+        val messages = result.getOrNull()!!
+        assertEquals(2, messages.size)
+        assertEquals(MessageResponse(isUser = true, text = "Вопрос"), messages[0])
+        assertEquals(MessageResponse(isUser = false, text = "Ответ"), messages[1])
         coVerify { openAi.chatCompletion(any()) }
         coVerify { messagesHolder.addResponse("request-id", "Вопрос", "Ответ") }
     }

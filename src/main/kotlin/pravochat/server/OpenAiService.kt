@@ -9,7 +9,7 @@ import pravochat.server.repositories.ModelRepository
 import pravochat.server.repositories.PromptRepository
 
 interface OpenAiService {
-    suspend fun chat(id: String, text: String): Result<String>
+    suspend fun chat(id: String, text: String): Result<List<MessageResponse>>
 }
 
 class OpenAiServiceImpl(
@@ -18,7 +18,7 @@ class OpenAiServiceImpl(
     private val messagesHolder: IdMessagesHolder
 ) : OpenAiService {
 
-    override suspend fun chat(id: String, text: String): Result<String> {
+    override suspend fun chat(id: String, text: String): Result<List<MessageResponse>> {
         val model = modelRepository.getValue()
             ?.takeIf { it.isNotBlank() }
             ?: return Result.failure(IllegalStateException("OpenAI model is not configured"))
@@ -42,9 +42,17 @@ class OpenAiServiceImpl(
                 ?: throw IllegalStateException("OpenAI returned an empty response")
             
             // Update conversation history with the user message and assistant response
-            messagesHolder.addResponse(id, text, response)
+            val allMessages = messagesHolder.addResponse(id, text, response)
             
-            response
+            // Convert ChatMessage to MessageResponse, excluding system messages
+            allMessages.mapNotNull { chatMessage ->
+                val content = chatMessage.content ?: return@mapNotNull null
+                when (chatMessage.role.role) {
+                    "user" -> MessageResponse(isUser = true, text = content)
+                    "assistant" -> MessageResponse(isUser = false, text = content)
+                    else -> null // Skip system messages
+                }
+            }
         }
     }
 }
@@ -67,7 +75,7 @@ object OpenAiServiceFactory {
 }
 
 object UnavailableOpenAiService : OpenAiService {
-    override suspend fun chat(id: String, text: String): Result<String> =
+    override suspend fun chat(id: String, text: String): Result<List<MessageResponse>> =
         Result.failure(IllegalStateException("OpenAI API key is not configured"))
 }
 
