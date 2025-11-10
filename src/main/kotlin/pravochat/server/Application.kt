@@ -11,6 +11,7 @@ import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.response.respond
+import io.ktor.server.response.respondOutputStream
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
@@ -91,13 +92,13 @@ fun Application.module(
             }
 
             openAi.chat(id, text)
-                .onSuccess { reply ->
-                    call.respondText(reply, ContentType.Text.Plain)
+                .onSuccess { messages ->
+                    call.respond(messages)
                 }
                 .onFailure { error ->
                     call.respond(
                         status = HttpStatusCode.ServiceUnavailable,
-                        message = """{"error":"${error.message ?: "OpenAI request failed"}"}"""
+                        message = mapOf("error" to (error.message ?: "OpenAI request failed"))
                     )
                 }
         }
