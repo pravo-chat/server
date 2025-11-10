@@ -32,7 +32,7 @@ class ApplicationTest {
             )
         }
 
-        val response = client.get("/firestore/title/text")
+        val response = client.get("/text")
 
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals("Привет", response.bodyAsText())
@@ -53,7 +53,7 @@ class ApplicationTest {
             )
         }
 
-        val response = client.get("/firestore/title/text")
+        val response = client.get("/text")
 
         assertEquals(HttpStatusCode.BadGateway, response.status)
         val body = response.bodyAsText()
@@ -74,21 +74,21 @@ class ApplicationTest {
                 promptRepo = FakePromptRepository("You are an assistant"),
                 openAiFactory = { _, _ ->
                     object : OpenAiService {
-                        override suspend fun chat(prompt: String): Result<String> =
-                            Result.success("Echo: $prompt")
+                        override suspend fun chat(id: String, text: String): Result<String> =
+                            Result.success("Echo[$id]: $text")
                     }
                 }
             )
         }
 
-        val response = client.get("/openai/chat?text=Hi")
+        val response = client.get("/openai/chat?id=abc123&text=Hi")
 
         assertEquals(HttpStatusCode.OK, response.status)
-        assertEquals("Echo: Hi", response.bodyAsText())
+        assertEquals("Echo[abc123]: Hi", response.bodyAsText())
     }
 
     private object FakeOpenAiService : OpenAiService {
-        override suspend fun chat(prompt: String): Result<String> =
+        override suspend fun chat(id: String, text: String): Result<String> =
             Result.failure(IllegalStateException("not used"))
     }
 

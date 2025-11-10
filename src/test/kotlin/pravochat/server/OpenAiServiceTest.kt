@@ -29,7 +29,7 @@ class OpenAiServiceTest {
         coEvery { promptRepository.getValue() } returns "Ты помощник"
         coEvery { openAi.chatCompletion(any()) } returns completionWithContent("Ответ")
 
-        val result = service().chat("Вопрос")
+        val result = service().chat("request-id", "Вопрос")
 
         assertTrue(result.isSuccess)
         assertEquals("Ответ", result.getOrNull())
@@ -40,7 +40,7 @@ class OpenAiServiceTest {
     fun `returns failure when model missing`() = runTest {
         coEvery { modelRepository.getValue() } returns null
 
-        val result = service().chat("Вопрос")
+        val result = service().chat("request-id", "Вопрос")
 
         assertTrue(result.isFailure)
         assertIs<IllegalStateException>(result.exceptionOrNull())
@@ -53,7 +53,7 @@ class OpenAiServiceTest {
         coEvery { promptRepository.getValue() } returns "Ты помощник"
         coEvery { openAi.chatCompletion(any()) } returns completionWithContent("")
 
-        val result = service().chat("Вопрос")
+        val result = service().chat("request-id", "Вопрос")
 
         assertTrue(result.isFailure)
         assertIs<IllegalStateException>(result.exceptionOrNull())
@@ -65,7 +65,7 @@ class OpenAiServiceTest {
         coEvery { modelRepository.getValue() } returns "gpt-4o-mini"
         coEvery { promptRepository.getValue() } returns null
 
-        val result = service().chat("Вопрос")
+        val result = service().chat("request-id", "Вопрос")
 
         assertTrue(result.isFailure)
         assertIs<Exception>(result.exceptionOrNull())
