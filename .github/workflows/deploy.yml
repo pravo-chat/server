@@ -26,8 +26,15 @@ jobs:
         run: |
           mkdir deploy
           cp build/libs/pravochat-server-*-all.jar deploy/pravochat-server.jar
-          if [ ! -z "${{ secrets.FIRESTORE_KEY_JSON }}" ]; then
-            echo "${{ secrets.FIRESTORE_KEY_JSON }}" | base64 -d > deploy/pravochat-key.json
+          if [ -n "${{ secrets.FIRESTORE_KEY_JSON }}" ]; then
+            tmp=$(mktemp)
+            printf '%s' "${{ secrets.FIRESTORE_KEY_JSON }}" > "$tmp"
+            if base64 -d "$tmp" > deploy/pravochat-key.json 2>/dev/null; then
+              :
+            else
+              cp "$tmp" deploy/pravochat-key.json
+            fi
+            rm "$tmp"
           fi
 
       - name: Upload artifacts to server
