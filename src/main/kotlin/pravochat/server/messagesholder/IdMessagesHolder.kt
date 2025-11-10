@@ -48,19 +48,16 @@ class IdMessagesHolderImpl @JvmOverloads constructor(
     }
 
     private suspend fun conversationFor(id: String): MutableList<ChatMessage> {
-        val existing = conversations[id]
-        if (existing != null) {
-            return existing
-        }
+        return conversations[id] ?: run {
 
-        val conversation = mutableListOf<ChatMessage>()
-        val prompt = promptRepository.getValue()
-        if (prompt?.isNotBlank() == true) {
-            conversation += systemMessage { content = prompt }
+            val promptMessage = mutableListOf<ChatMessage>()
+            val prompt = promptRepository.getValue()
+            if (prompt?.isNotBlank() == true) {
+                promptMessage += systemMessage { content = prompt }
+            }
+            conversations[id] = promptMessage
+            promptMessage
         }
-        conversations[id] = conversation
-
-        return conversation
     }
 
     private companion object {
