@@ -19,11 +19,11 @@ import pravochat.server.repositories.PromptRepository
 class ApplicationTest {
 
     @Test
-    fun `returns text when Firestore yields value`() = testApplication {
+    fun `returns hardcoded title text`() = testApplication {
         application {
             module(
                 repo = object : FireStoreRepository {
-                    override suspend fun getValue(): String? = "Привет"
+                    override suspend fun getValue(): String? = "Ignored"
                     override fun close() = Unit
                 },
                 modelRepo = FakeModelRepository("gpt-test"),
@@ -35,31 +35,8 @@ class ApplicationTest {
         val response = client.get("/text")
 
         assertEquals(HttpStatusCode.OK, response.status)
-        assertEquals("Привет", response.bodyAsText())
+        assertEquals("ИИ - юридический консультант", response.bodyAsText())
         assertEquals(ContentType.Text.Plain.withCharset(Charsets.UTF_8), response.contentType())
-    }
-
-    @Test
-    fun `returns BadGateway when Firestore missing text`() = testApplication {
-        application {
-            module(
-                repo = object : FireStoreRepository {
-                    override suspend fun getValue(): String? = null
-                    override fun close() = Unit
-                },
-                modelRepo = FakeModelRepository("gpt-test"),
-                promptRepo = FakePromptRepository(null),
-                openAiFactory = { _, _ -> FakeOpenAiService }
-            )
-        }
-
-        val response = client.get("/text")
-
-        assertEquals(HttpStatusCode.BadGateway, response.status)
-        val body = response.bodyAsText()
-        val json = Json.parseToJsonElement(body)
-        assertEquals("Поле Text не найдено в ответе Firestore", json.jsonObject["error"]?.toString()?.trim('"'))
-        assertEquals(ContentType.Application.Json.withCharset(Charsets.UTF_8), response.contentType())
     }
 
     @Test

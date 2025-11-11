@@ -87,15 +87,8 @@ fun Application.module(
 
     routing {
         get("/text") {
-            val text = repo.getValue()
-
-            text?.let {
-                call.respondText(it, ContentType.Text.Plain)
-            } ?: call.respondText(
-                status = HttpStatusCode.BadGateway,
-                text = """{"error":"Поле Text не найдено в ответе Firestore"}""",
-                contentType = ContentType.Application.Json.withCharset(Charsets.UTF_8)
-            )
+            // Захардкоженный текст вместо обращения к Firestore
+            call.respondText("ИИ - юридический консультант", ContentType.Text.Plain)
         }
 
         get("/openai/chat") {
