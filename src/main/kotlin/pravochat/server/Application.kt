@@ -5,11 +5,14 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.withCharset
 import io.ktor.serialization.kotlinx.json.json
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.plugins.cors.routing.CORS
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondOutputStream
 import io.ktor.server.response.respondText
@@ -54,6 +57,30 @@ fun Application.module(
         json(Json {
             ignoreUnknownKeys = true
         })
+    }
+
+    install(CORS) {
+        // Разрешить любые домены (для продакшена укажите конкретные домены)
+        anyHost()
+        
+        // Разрешить основные HTTP методы
+        allowMethod(HttpMethod.Get)
+        allowMethod(HttpMethod.Post)
+        allowMethod(HttpMethod.Put)
+        allowMethod(HttpMethod.Delete)
+        allowMethod(HttpMethod.Options)
+        allowMethod(HttpMethod.Patch)
+        
+        // Разрешить заголовки
+        allowHeader(HttpHeaders.ContentType)
+        allowHeader(HttpHeaders.Authorization)
+        allowHeader(HttpHeaders.AccessControlAllowOrigin)
+        
+        // Разрешить credentials (cookies, authorization headers)
+        allowCredentials = true
+        
+        // Максимальное время жизни preflight запроса (в секундах)
+        maxAgeInSeconds = 86400 // 24 часа
     }
 
     val openAi = openAiFactory(modelRepo, promptRepo)
