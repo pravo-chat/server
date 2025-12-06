@@ -57,18 +57,24 @@ class OpenAiServiceImpl(
     }
 }
 
+/**
+ * Create a low-level OpenAI client from the `OPENAI_API_KEY` environment variable.
+ *
+ * Returns null if the key is not configured or blank.
+ */
+fun createOpenAIFromEnvironment(): OpenAI? {
+    val apiKey = System.getenv("OPENAI_API_KEY")
+    if (apiKey.isNullOrBlank()) return null
+    return OpenAI(apiKey)
+}
+
 object OpenAiServiceFactory {
 
     fun fromEnvironment(
         modelRepository: ModelRepository,
         promptRepository: PromptRepository
     ): OpenAiService {
-        val apiKey = System.getenv("OPENAI_API_KEY")
-        if (apiKey.isNullOrBlank()) {
-            return UnavailableOpenAiService
-        }
-
-        val openAI = OpenAI(apiKey)
+        val openAI = createOpenAIFromEnvironment() ?: return UnavailableOpenAiService
         val messagesHolder = IdMessagesHolderImpl(promptRepository)
         return OpenAiServiceImpl(openAI, modelRepository, messagesHolder)
     }
