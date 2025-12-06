@@ -134,7 +134,11 @@ fun Application.module(
         // Стримовый эндпоинт: /openai/chat/stream
         // Регистрируем его только если OpenAI клиент доступен.
         streamingOpenAI?.let { client ->
-            chatStreamingRoutes(client)
+            chatStreamingRoutes(
+                openAI = client,
+                modelRepository = modelRepo,
+                promptRepository = promptRepo
+            )
         }
     }
 }
