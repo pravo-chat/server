@@ -84,6 +84,7 @@ fun Application.module(
     }
 
     val openAi = openAiFactory(modelRepo, promptRepo)
+    val streamingOpenAI = createOpenAIFromEnvironment()
 
     routing {
         get("/text") {
@@ -128,6 +129,12 @@ fun Application.module(
                         message = mapOf("error" to (error.message ?: "OpenAI request failed"))
                     )
                 }
+        }
+
+        // Стримовый эндпоинт: /openai/chat/stream
+        // Регистрируем его только если OpenAI клиент доступен.
+        streamingOpenAI?.let { client ->
+            chatStreamingRoutes(client)
         }
     }
 }
